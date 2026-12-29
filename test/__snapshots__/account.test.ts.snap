@@ -1,0 +1,3 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`account > pins the derivation, because changing it would lock people out 1`] = `"38xYC87S7mSmFpA3fZTy3Z5j1WFDnerNsX93wDhGr1VGNzNJ289zRo6rvY6Yfpso4BEzXLEsEvjnkr6rcuBnL9ePUXZHmxbS86yqcjXaDNzqHcDxZ7kNFdS2rbm5pNURhLGyRNptChhCjqExy5cGn6cUmBKHJh6HYSxbSUXjQLBTnYEpSmWtmDmz"`;
