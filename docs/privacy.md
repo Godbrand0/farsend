@@ -1,6 +1,6 @@
 # Privacy and its limits
 
-Farsend hides **who is paying**. It can't hide everything, and this page says where it stops. Payments aren't built yet, so this describes how they will work.
+Farsend hides **who is paying**. It can't hide everything, and this page says where it stops. Payments to other chains aren't built yet, so those parts describe how they will work.
 
 ## What the public can see
 
@@ -21,6 +21,10 @@ Farsend hides **who is paying**. It can't hide everything, and this page says wh
 | Any of them | Your IP address when your browser connects | No |
 
 Farsend itself has no server and collects no data.
+
+## What stays in your browser
+
+Payments you make are saved in the browser you used, encrypted with a key that only your passkey or recovery code can produce. Someone using that browser can tell that Farsend was used, but not which account, who you paid or how much. Clearing the site's data removes the list. Your money isn't affected, but let unfinished payments end first.
 
 ## How someone could still link you
 

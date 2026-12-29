@@ -6,7 +6,7 @@ Farsend is a private payments app built on [AnomaPay](https://anomapay.app) and 
 
 Built for the [BNB Chain Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon), AnomaPay track.
 
-> **Early draft.** You can create an account, see your private address and balance, and check live routes and prices. Deposits and sending aren't built yet, so **don't put money in**.
+> **Early draft.** You can create an account, see your private address and balance, and check live routes and prices. Deposits, private sends and withdrawals on BNB Chain are built, but have only been tested against stand-in servers, never with real money. **Don't put money in yet.**
 
 ![Farsend's welcome screen, with an airmail envelope whose return address is blacked out](docs/images/welcome.png)
 
@@ -40,8 +40,9 @@ The app shows what will be public before you pay. "Hidden" means hidden from peo
 | Private balance on BNB Chain | Working for empty accounts, not yet tested with real money |
 | Address detection and route choice | Working |
 | Live prices to Base, Arbitrum, Ethereum, Optimism, Polygon and Solana | Working, price check only |
-| Deposit from a wallet | Next |
-| Private send and withdrawal | Next |
+| Deposit from a wallet | Built, not yet tested with real money |
+| Private send and withdrawal on BNB Chain | Built, not yet tested with real money |
+| Payments that continue after the page closes, with an encrypted history | Built, not yet tested with real money |
 | Sending to other chains, with refunds | Planned |
 
 See the [roadmap](docs/roadmap.md) for the order of work.
@@ -61,7 +62,9 @@ flowchart LR
 2. **Balance.** AnomaPay's indexer returns encrypted payments. Your browser opens them, rejects any that don't match what AnomaPay would create, and adds up what's unspent.
 3. **Route.** The address decides the route. For other chains, the app asks NEAR Intents for a live price.
 
-Accounts, balances, routes and prices work today. The payments themselves are designed but not built yet. The [architecture notes](docs/architecture.md) cover each part in detail.
+4. **Payment.** Your browser builds and signs it. AnomaPay creates the privacy proof and submits it to BNB Chain.
+
+Sending to other chains is designed but not built yet. The [architecture notes](docs/architecture.md) cover each part in detail.
 
 ## Run it
 
@@ -76,7 +79,7 @@ pnpm dev
 
 Open http://localhost:5173. Use a browser and passkey provider that support the WebAuthn PRF extension. If yours doesn't, the app tells you.
 
-AnomaPay has no BNB Chain testnet, so the app connects to mainnet. Nothing in this version can move money.
+AnomaPay has no BNB Chain testnet, so the app connects to mainnet. **Adding money and sending move real funds.**
 
 ## Test it
 
@@ -84,7 +87,7 @@ AnomaPay has no BNB Chain testnet, so the app connects to mainnet. Nothing in th
 pnpm test        # unit tests
 pnpm typecheck
 pnpm build
-pnpm e2e         # full sign-up in a real browser
+pnpm e2e         # sign-up and payments in a real browser
 ```
 
 `pnpm e2e` opens Brave on macOS by default. To use another Chromium browser, set its path:
@@ -93,7 +96,10 @@ pnpm e2e         # full sign-up in a real browser
 BROWSER_PATH="/path/to/chrome" pnpm e2e
 ```
 
-It creates an account with a simulated passkey, signs in again, restores from the recovery code, reads the live balance and fetches a live price.
+It runs two scripts, and neither moves money:
+
+- `e2e:signup` creates an account with a simulated passkey, signs in again, restores from the recovery code, reads the live balance and fetches a live price.
+- `e2e:payments` makes a deposit, a private send and a withdrawal, and closes the page mid-payment. The wallet and AnomaPay's servers are stand-ins, so it checks the app, not the live service.
 
 ## Project layout
 
@@ -101,9 +107,13 @@ It creates an account with a simulated passkey, signs in again, restores from th
 src/lib/account.ts   Passkey sign-up, sign-in and recovery
 src/lib/anoma.ts     AnomaPay settings, payments and balance
 src/lib/route.ts     Address detection, route choice and prices
+src/lib/deposit.ts   Wallet connection and deposits
+src/lib/send.ts      Private sends and withdrawals
+src/lib/transaction.ts  Fees, submitting and progress
+src/lib/history.ts   Encrypted records and unfinished payments
 src/ui/              Screens
 test/                Unit tests
-e2e/                 Browser test
+e2e/                 Browser tests
 docs/                Architecture, privacy and roadmap
 ```
 

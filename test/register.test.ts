@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { accountFromSecret } from "../src/lib/account";
-import { loadBalances, type ChainConfig } from "../src/lib/anoma";
+import { loadPayments } from "../src/lib/anoma";
+import { chain } from "./helpers/chain";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -16,7 +17,6 @@ it("registers a new account once, even when two balance checks overlap", async (
       ? Response.json({ resources: [] })
       : Response.json({ errors: { detail: "invalid or missing discovery key" } }, { status: 401 });
   });
-  const chain = { chainId: 56, tokens: [] } as unknown as ChainConfig;
-  expect(await Promise.all([loadBalances(keyring, chain), loadBalances(keyring, chain)])).toEqual([[], []]);
+  expect(await Promise.all([loadPayments(keyring, chain), loadPayments(keyring, chain)])).toEqual([[], []]);
   expect(registered).toBe(1);
 });

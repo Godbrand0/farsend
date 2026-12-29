@@ -12,7 +12,9 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "e2e": "node e2e/signup.mjs"
+    "e2e": "pnpm run \"/^e2e:/\"",
+    "e2e:signup": "node e2e/signup.mjs",
+    "e2e:payments": "node e2e/payments.mjs"
   },
   "dependencies": {
     "@anomaorg/anoma-app-sdk": "2.0.1",

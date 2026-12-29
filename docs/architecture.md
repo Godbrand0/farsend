@@ -4,7 +4,7 @@ Farsend runs entirely in the browser. There is no Farsend server. The app talks 
 
 | Service | Used for |
 |---|---|
-| AnomaPay backend, `pay.v2.prod.heliax.app` | Chain settings now. Proofs and transactions later |
+| AnomaPay backend, `pay.v2.prod.heliax.app` | Chain settings, fees, proofs and transactions |
 | AnomaPay indexer, `galileo.v2.prod.heliax.app` | Finding encrypted payments and checking which are spent |
 | NEAR Intents 1Click, `1click.chaindefuser.com` | Tokens and prices for other chains |
 
@@ -28,7 +28,7 @@ sequenceDiagram
 
 - **The passkey holds the account.** The WebAuthn PRF extension returns the same 32 bytes every time for the same passkey and input.
 - **The recovery code is that same secret** written in hex. Anyone who has it controls the account.
-- **Nothing secret is stored.** Keys stay in memory until the page closes or the user signs out. The browser test checks that local and session storage stay empty.
+- **No keys are stored.** They stay in memory until the page closes or the user signs out. The only thing saved is the payment history, encrypted. The browser tests check that storage is empty for a new account and unreadable after payments.
 - **Two fixed strings feed the derivation.** Changing either would change every address, so a test pins the result.
 - **Passkeys belong to one domain.** Moving the site to a new domain means people need their recovery codes.
 
@@ -63,13 +63,26 @@ The app trusts the indexer to report payments that are really on chain. Checking
 
 Prices use NEAR Intents' `dry` mode, which creates no deposit address, so no money can move.
 
-## Sending (designed, not built)
+## Payments on BNB Chain
 
-**On BNB Chain.** The SDK builds the transaction, the authority key signs it in the browser, and AnomaPay's backend creates the proof and submits it.
+These are built and tested against stand-in servers, not yet with real money.
 
-**To another chain:**
+**Deposit.** The wallet approves the exact amount for the Permit2 contract, then signs a message that covers this one deposit and expires after five minutes. AnomaPay submits it.
 
-1. Create a fresh refund address and save its key, encrypted, before any money moves.
+**Send or withdraw.** The SDK builds the transaction and the authority key signs it in the browser. AnomaPay's backend creates the proof and submits it. The fee is part of the transaction, so the app asks for the price again until the two agree, and refuses a fee above 0.50.
+
+### Payments that survive a closed page
+
+1. Before sending, the app saves an encrypted record in this browser. If it can't, it doesn't send.
+2. The record lists the private payments being spent, and the exact ones the transaction will create for you, such as change.
+3. After sign-in, unfinished payments are checked against AnomaPay's server and the indexer. Finding a payment the transaction created proves it went through, even if the server's reply never arrived.
+4. Money in an unfinished payment stays set aside. If there's no trace of the payment after 30 minutes, it is marked as failed and the money is offered again.
+
+The app never sends a payment again by itself. Trying again always needs a new review.
+
+## Sending to other chains (designed, not built)
+
+1. Derive a fresh refund address from the account secret and a counter, so the recovery code can also recover refunds.
 2. Get a firm quote and a deposit address from NEAR Intents.
 3. Withdraw from AnomaPay to that deposit address.
 4. Follow the payment until it is delivered or refunded.

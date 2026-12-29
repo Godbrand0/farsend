@@ -77,7 +77,19 @@ nav button[aria-pressed="true"] { border-color: var(--red); }
 .preview { display: grid; gap: 1rem; min-width: 0; }
 .preview p { max-width: 34rem; }
 .arrives strong { font-size: 1.25rem; }
-.receive { display: grid; gap: 1rem; max-width: 42rem; }
+.receive, .deposit, .receipt, .review { display: grid; gap: 1rem; max-width: 42rem; min-width: 0; align-content: start; }
+.history { display: grid; gap: 1rem; max-width: 42rem; }
+.history ul { display: grid; margin: 0; padding: 0; list-style: none; }
+.history li { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 1.5rem; padding: 0.9rem 0; border-bottom: 1.5px solid var(--mist); }
+.history li p { min-width: 0; overflow-wrap: anywhere; }
+.history li p:nth-child(even) { text-align: right; }
+.arriving { font-weight: 600; }
+.choices { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: center; }
+a { color: inherit; font-weight: 600; text-underline-offset: 0.2em; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem 1.5rem; margin: 0; }
+dd { margin: 0; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.full-address { font-weight: 400; }
+[role="status"]:empty { display: none; }
 
 @media (max-width: 52rem) {
   .welcome, .send { grid-template-columns: minmax(0, 1fr); gap: 2rem; }

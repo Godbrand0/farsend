@@ -1,9 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { prepareSdk, restore, signIn, signUp, type Account } from "../lib/account";
 import { Envelope } from "./Envelope";
+import { messageOf } from "./format";
 import { Wallet } from "./Wallet";
-
-export const messageOf = (error: unknown) => (error instanceof Error ? error.message : "Something went wrong. Try again.");
 
 export function App() {
   const [account, setAccount] = useState<Account>();

@@ -15,6 +15,7 @@ export async function requestJson<T>(url: string, init: RequestInit = {}): Promi
     body = undefined;
   }
   if (!response.ok) {
+    if (response.status === 451) throw new HttpError("This service isn't available in your region.", 451);
     const detail = (body as { message?: unknown; error?: unknown } | undefined) ?? {};
     throw new HttpError(String(detail.message ?? detail.error ?? `Request failed (${response.status})`), response.status);
   }
@@ -26,5 +27,5 @@ export const postJson = <T>(url: string, body: unknown) =>
   requestJson<T>(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    body: JSON.stringify(body, (_key, value: unknown) => (typeof value === "bigint" ? value.toString() : value)),
   });

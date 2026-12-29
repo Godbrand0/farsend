@@ -7,18 +7,16 @@
 - Live balance check on BNB Chain
 - Address detection and route choice
 - Live prices for six other chains
+- Deposits, private sends and withdrawals on BNB Chain, tested with stand-in servers
+- Encrypted payment history, and payments that continue after the page closes
 
-## Next: payments on BNB Chain
+## Next: real payments on BNB Chain
 
-- Deposit USDT or USDC from a browser wallet
-- Private transfer to an AnomaPay address
-- Withdrawal to a normal BNB Chain address
-- One small real payment for each, with transaction links published here
+- One small real deposit, private send and withdrawal, with transaction links published here
 
 ## Then: payments to other chains
 
 - Send to Base first, then Solana
-- Payments that continue after the page closes
 - Refunds that return to the private balance
 
 ## Before the hackathon deadline
