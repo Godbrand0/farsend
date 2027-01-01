@@ -33,10 +33,16 @@ await withApp({ port: 5198 }, async ({ page, state, wallet, sent, balance, pay, 
   await page.getByText(/You need 20\.014 USDT including the fee, and you have 20/).waitFor();
   assert.equal(sent.length, 1);
 
+  // Paying out what was just added is easy to link, so the review says so.
+  await pay(friend, "19.9");
+  await page.getByText("People could guess they're both yours.").waitFor();
+  await page.getByRole("button", { name: "Go back" }).click();
+
   // A failed withdrawal gives the money back to the balance.
   await pay(friend, "5");
   await page.getByRole("heading", { name: "Check this payment" }).waitFor();
   await page.getByText("5.014 USDT").waitFor();
+  assert.equal(await page.locator(".notice").count(), 0);
   await shot("7-review");
   state.failNext = true;
   await page.getByRole("button", { name: "Send now" }).click();

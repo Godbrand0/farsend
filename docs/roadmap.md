@@ -9,6 +9,8 @@
 - Live prices for six other chains
 - Deposits, private sends and withdrawals on BNB Chain, tested with stand-in servers
 - Sending to other chains with refunds, tested with stand-in services and switched off
+- Live website at farsend-phi.vercel.app, with a demo that uses pretend money
+- Warning when a public payment looks like a recent deposit
 - Encrypted payment history, and payments that continue after the page closes
 
 ## Next: real payments on BNB Chain
@@ -22,8 +24,6 @@
 
 ## Before the hackathon deadline
 
-- Live website on its final domain
-- Warnings when an amount or time could link a deposit to a payment
 - Testing with real passkeys on phones
 - Demo video
 

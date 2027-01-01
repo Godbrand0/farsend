@@ -42,8 +42,10 @@ The app shows what will be public before you pay. "Hidden" means hidden from peo
 | Private balance on BNB Chain | Working for empty accounts, not yet tested with real money |
 | Address detection and route choice | Working |
 | Live prices to Base, Arbitrum, Ethereum, Optimism, Polygon and Solana | Working, price check only |
+| Demo with pretend money, no account needed | Working |
 | Deposit from a wallet | Built, not yet tested with real money |
 | Private send and withdrawal on BNB Chain | Built, not yet tested with real money |
+| Warning when a payment looks like a recent deposit | Built, not yet tested with real money |
 | Payments that continue after the page closes, with an encrypted history | Built, not yet tested with real money |
 | Sending to other chains, with delivery tracking and refunds | Built but switched off until a real payment arrives |
 
@@ -106,7 +108,7 @@ BROWSER_PATH="/path/to/chrome" pnpm e2e
 
 It runs four scripts at the same time, and none of them moves money:
 
-- `e2e:signup` creates an account with a simulated passkey, signs in again, restores from the recovery code, reads the live balance and fetches a live price. It uses the production build, so the security policy is tested too.
+- `e2e:signup` creates an account with a simulated passkey, signs in again, restores from the recovery code, reads the live balance and fetches a live price. It uses the production build, so the security policy is tested too. It also runs the demo and checks that it contacts nobody. Set `E2E_URL` to test a deployed site.
 - `e2e:payments` makes a deposit, a private send and a withdrawal.
 - `e2e:interrupted` closes the page mid-payment and checks what happens on return.
 - `e2e:crosschain` sends to Base, once delivered and once refunded.

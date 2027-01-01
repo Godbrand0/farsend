@@ -56,6 +56,15 @@ export const arriving = (entries: Entry[], symbol: string, ledger: Ledger) =>
     .flatMap(entry => entry.incoming)
     .reduce((sum, item) => (ledger.seen.has(item.id) ? sum : sum + item.amount), 0n);
 
+const DAY = 24 * 60 * 60_000;
+
+/** A recent deposit within 2% of this amount. Anyone watching could guess that the two belong to the same person. */
+export const lookalikeDeposit = (entries: Entry[], amount: bigint, symbol: string, now = Date.now()) =>
+  entries.find(entry => {
+    const gap = entry.amount > amount ? entry.amount - amount : amount - entry.amount;
+    return entry.kind === "deposit" && entry.state !== "failed" && entry.symbol === symbol && now - entry.at < DAY && gap * 50n <= entry.amount;
+  });
+
 export function incomingFrom(keyring: UserKeyring, transaction: Parameters): Incoming[] {
   const key = new NullifierKey(keyring.nullifierKeyPair.nk);
   return getOwnedCreatedResources(getCreatedResources(transaction), keyring.encryptionKeyPair.publicKey).map(({ resource }) => ({

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { prepareSdk, restore, signIn, signUp, type Account } from "../lib/account";
+import { Demo } from "./Demo";
 import { Envelope } from "./Envelope";
 import { messageOf } from "./format";
 import { Wallet } from "./Wallet";
@@ -7,10 +8,13 @@ import { Wallet } from "./Wallet";
 export function App() {
   const [account, setAccount] = useState<Account>();
   const [unsaved, setUnsaved] = useState(false);
+  const [demo, setDemo] = useState(false);
 
+  if (demo) return <Demo onLeave={() => setDemo(false)} />;
   if (!account)
     return (
       <Welcome
+        onDemo={() => setDemo(true)}
         onOpen={(opened, isNew) => {
           setUnsaved(isNew);
           setAccount(opened);
@@ -21,7 +25,7 @@ export function App() {
   return <Wallet account={account} onSignOut={() => setAccount(undefined)} />;
 }
 
-function Welcome({ onOpen }: { onOpen: (account: Account, isNew: boolean) => void }) {
+function Welcome({ onDemo, onOpen }: { onDemo: () => void; onOpen: (account: Account, isNew: boolean) => void }) {
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [restoring, setRestoring] = useState(false);
@@ -73,6 +77,9 @@ function Welcome({ onOpen }: { onOpen: (account: Account, isNew: boolean) => voi
           </button>
           <button className="link" disabled={busy} onClick={() => (setRestoring(!restoring), setError(""))}>
             {restoring ? "Create a new account" : "Use a recovery code"}
+          </button>
+          <button className="link" disabled={busy} onClick={onDemo}>
+            Try it with pretend money
           </button>
         </p>
         {error && <p className="error" role="alert">{error}</p>}

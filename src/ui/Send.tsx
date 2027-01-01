@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { Hex } from "viem";
 import type { Account } from "../lib/account";
 import type { ChainConfig, Payment, Token } from "../lib/anoma";
-import { sendAndRecord, type Entry, type History } from "../lib/history";
+import { lookalikeDeposit, sendAndRecord, type Entry, type History } from "../lib/history";
 import {
   chainName,
   chainsFor,
@@ -126,6 +126,7 @@ export function Send({ account, chain: bnbChain, tokens, payments, history, entr
   if (crossing) return <CrossingReceipt crossing={crossing} hash={done.hash} onDone={() => setDone(undefined)} />;
   if (done) return <Receipt title="Payment sent" {...done} onDone={() => setDone(undefined)} />;
 
+  const lookalike = review && route !== "private" && lookalikeDeposit(entries, review.amount, review.token.symbol);
   if (review)
     return (
       <section className="send">
@@ -152,6 +153,12 @@ export function Send({ account, chain: bnbChain, tokens, payments, history, entr
             <dd className="full-address">{review.across?.crossing.recipient ?? review.to}</dd>
           </dl>
           <p>{route && EXPLAIN[route]} Payments can't be undone.</p>
+          {lookalike && (
+            <p className="notice">
+              You added {showAmount(lookalike.amount, review.token)} in the last day, and this payment is almost the same size. People could guess
+              they're both yours. A different amount, or waiting longer, is safer.
+            </p>
+          )}
           {review.across && <p>If NEAR Intents can't deliver it, the money goes to a one-time refund address that only your account controls.</p>}
           <div className="choices">
             <button className="primary" disabled={!!step} onClick={() => void pay(review)}>

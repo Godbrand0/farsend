@@ -28,7 +28,7 @@ Payments you make are saved in the browser you used, encrypted with a key that o
 
 ## How someone could still link you
 
-- **Matching amounts and times.** If you deposit 137.42 USDT and someone is paid 137.42 a minute later, the link is easy to guess. Deposit round amounts and leave time between a deposit and a payment.
+- **Matching amounts and times.** If you deposit 137.42 USDT and someone is paid 137.42 a minute later, the link is easy to guess. Deposit round amounts and leave time between a deposit and a payment. The app warns you when a public payment is within 2% of something you added from this browser in the last day.
 - **A small crowd.** Private payments hide among other private payments. Fewer users means weaker privacy.
 - **Refunds.** A refund from another chain lands at a one-time public address. Sending BNB there from a known wallet links that wallet to the payment.
 - **Telling someone.** Anyone who knows you made a payment can connect it to you.

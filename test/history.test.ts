@@ -2,7 +2,7 @@ import type { Parameters } from "@anomaorg/anoma-app-sdk";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { accountFromSecret, type Account } from "../src/lib/account";
 import { loadLedger, type Ledger } from "../src/lib/anoma";
-import { arriving, openHistory, sendAndRecord, settle, spentBy, type Entry, type History } from "../src/lib/history";
+import { arriving, lookalikeDeposit, openHistory, sendAndRecord, settle, spentBy, type Entry, type History } from "../src/lib/history";
 import { prepareSend, type Prepared } from "../src/lib/send";
 import { toWire } from "../src/lib/transaction";
 import { chain, usdt } from "./helpers/chain";
@@ -131,4 +131,12 @@ describe("settle", () => {
     expect(entries.map(item => item.id).sort()).toEqual(["a", "b", "c"]);
     expect(entries.find(item => item.id === "a")).toMatchObject({ state: "done", hash: "0xabc" });
   });
+});
+
+it("notices a payment that looks like a recent deposit", () => {
+  const deposit: Entry = { id: "d", kind: "deposit", at: 1_000, amount: 1_000n, symbol: "USDT", spends: [], incoming: [], state: "done" };
+  const match = (amount: bigint, change: Partial<Entry> = {}, now = 2_000) => !!lookalikeDeposit([{ ...deposit, ...change }], amount, "USDT", now);
+  expect([match(1_000n), match(980n), match(1_020n)]).toEqual([true, true, true]);
+  expect([match(979n), match(1_021n), match(500n)]).toEqual([false, false, false]);
+  expect([match(1_000n, { symbol: "USDC" }), match(1_000n, { kind: "send" }), match(1_000n, { state: "failed" }), match(1_000n, {}, 90_000_000)]).toEqual([false, false, false, false]);
 });
