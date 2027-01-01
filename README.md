@@ -4,6 +4,8 @@
 
 Farsend is a private payments app built on [AnomaPay](https://anomapay.app) and BNB Chain. You sign up with a fingerprint or face, get a private account, and pay people wherever they are: on AnomaPay, on BNB Chain, or on chains such as Base and Solana.
 
+**Live site:** https://farsend-phi.vercel.app
+
 Built for the [BNB Chain Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon), AnomaPay track.
 
 > **Early draft.** You can create an account, see your private address and balance, and check live routes and prices. Deposits, private sends and withdrawals on BNB Chain are built, but have only been tested against stand-in servers, never with real money. **Don't put money in yet.**
@@ -43,7 +45,7 @@ The app shows what will be public before you pay. "Hidden" means hidden from peo
 | Deposit from a wallet | Built, not yet tested with real money |
 | Private send and withdrawal on BNB Chain | Built, not yet tested with real money |
 | Payments that continue after the page closes, with an encrypted history | Built, not yet tested with real money |
-| Sending to other chains, with refunds | Planned |
+| Sending to other chains, with delivery tracking and refunds | Built but switched off until a real payment arrives |
 
 See the [roadmap](docs/roadmap.md) for the order of work.
 
@@ -64,7 +66,7 @@ flowchart LR
 
 4. **Payment.** Your browser builds and signs it. AnomaPay creates the privacy proof and submits it to BNB Chain.
 
-Sending to other chains is designed but not built yet. The [architecture notes](docs/architecture.md) cover each part in detail.
+Sending to other chains is built but switched off, because no real payment has proved it yet. The [architecture notes](docs/architecture.md) cover each part in detail.
 
 ## Run it
 
@@ -90,16 +92,26 @@ pnpm build
 pnpm e2e         # sign-up and payments in a real browser
 ```
 
+Sending to another chain is off by default. To switch one on for a real test, name it when starting the app. This moves real money:
+
+```bash
+VITE_CROSS_CHAIN=base pnpm dev
+```
+
 `pnpm e2e` opens Brave on macOS by default. To use another Chromium browser, set its path:
 
 ```bash
 BROWSER_PATH="/path/to/chrome" pnpm e2e
 ```
 
-It runs two scripts, and neither moves money:
+It runs four scripts at the same time, and none of them moves money:
 
-- `e2e:signup` creates an account with a simulated passkey, signs in again, restores from the recovery code, reads the live balance and fetches a live price.
-- `e2e:payments` makes a deposit, a private send and a withdrawal, and closes the page mid-payment. The wallet and AnomaPay's servers are stand-ins, so it checks the app, not the live service.
+- `e2e:signup` creates an account with a simulated passkey, signs in again, restores from the recovery code, reads the live balance and fetches a live price. It uses the production build, so the security policy is tested too.
+- `e2e:payments` makes a deposit, a private send and a withdrawal.
+- `e2e:interrupted` closes the page mid-payment and checks what happens on return.
+- `e2e:crosschain` sends to Base, once delivered and once refunded.
+
+The last three use a fake wallet and stand-in services, so they check the app, not the live services.
 
 ## Project layout
 
@@ -110,6 +122,7 @@ src/lib/route.ts     Address detection, route choice and prices
 src/lib/deposit.ts   Wallet connection and deposits
 src/lib/send.ts      Private sends and withdrawals
 src/lib/transaction.ts  Fees, submitting and progress
+src/lib/near.ts      Prices, delivery and refunds on other chains
 src/lib/history.ts   Encrypted records and unfinished payments
 src/ui/              Screens
 test/                Unit tests

@@ -8,6 +8,7 @@
 - Address detection and route choice
 - Live prices for six other chains
 - Deposits, private sends and withdrawals on BNB Chain, tested with stand-in servers
+- Sending to other chains with refunds, tested with stand-in services and switched off
 - Encrypted payment history, and payments that continue after the page closes
 
 ## Next: real payments on BNB Chain
@@ -16,8 +17,8 @@
 
 ## Then: payments to other chains
 
-- Send to Base first, then Solana
-- Refunds that return to the private balance
+- One real payment to Base, then switch it on. Solana after that
+- Find refunds that are missing from this browser's history
 
 ## Before the hackathon deadline
 

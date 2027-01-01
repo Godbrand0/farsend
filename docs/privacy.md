@@ -1,6 +1,6 @@
 # Privacy and its limits
 
-Farsend hides **who is paying**. It can't hide everything, and this page says where it stops. Payments to other chains aren't built yet, so those parts describe how they will work.
+Farsend hides **who is paying**. It can't hide everything, and this page says where it stops. Payments to other chains are built but switched off, so those parts describe how they will work.
 
 ## What the public can see
 
@@ -30,6 +30,7 @@ Payments you make are saved in the browser you used, encrypted with a key that o
 
 - **Matching amounts and times.** If you deposit 137.42 USDT and someone is paid 137.42 a minute later, the link is easy to guess. Deposit round amounts and leave time between a deposit and a payment.
 - **A small crowd.** Private payments hide among other private payments. Fewer users means weaker privacy.
+- **Refunds.** A refund from another chain lands at a one-time public address. Sending BNB there from a known wallet links that wallet to the payment.
 - **Telling someone.** Anyone who knows you made a payment can connect it to you.
 
 ## Keeping your account safe

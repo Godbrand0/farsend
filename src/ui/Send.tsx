@@ -2,21 +2,20 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { Hex } from "viem";
 import type { Account } from "../lib/account";
 import type { ChainConfig, Payment, Token } from "../lib/anoma";
-import { sendAndRecord, type History } from "../lib/history";
+import { sendAndRecord, type Entry, type History } from "../lib/history";
 import {
   chainName,
   chainsFor,
-  previewCrossChain,
   readAmount,
   readDestination,
   routeFor,
   type ChainId,
-  type Quote,
 } from "../lib/route";
-import { prepareSend, type Prepared } from "../lib/send";
+import { isSwitchedOn, previewCrossChain, type Quote } from "../lib/near";
+import { prepareAcross, prepareSend, type Prepared } from "../lib/send";
 import { Envelope } from "./Envelope";
 import { messageOf, shorten, showAmount, STATUS_TEXT } from "./format";
-import { Receipt, warnOnLeave } from "./Receipt";
+import { CrossingReceipt, Receipt, warnOnLeave } from "./Receipt";
 
 const EXPLAIN = {
   private: "Both of you have AnomaPay, so the sender, recipient and amount all stay hidden.",
@@ -32,9 +31,10 @@ type Props = {
   tokens: Token[];
   payments: Payment[];
   history: History;
+  entries: Entry[];
 };
 
-export function Send({ account, chain: bnbChain, tokens, payments, history }: Props) {
+export function Send({ account, chain: bnbChain, tokens, payments, history, entries }: Props) {
   const [to, setTo] = useState("");
   const [text, setText] = useState("");
   const [symbol, setSymbol] = useState(tokens[0]!.symbol);
@@ -43,7 +43,7 @@ export function Send({ account, chain: bnbChain, tokens, payments, history }: Pr
   const [review, setReview] = useState<Prepared>();
   const [step, setStep] = useState("");
   const [error, setError] = useState("");
-  const [done, setDone] = useState<{ detail: string; hash?: Hex }>();
+  const [done, setDone] = useState<{ detail: string; hash?: Hex; crossingId?: string }>();
 
   const token = tokens.find(item => item.symbol === symbol)!;
   const destination = readDestination(to);
@@ -51,6 +51,7 @@ export function Send({ account, chain: bnbChain, tokens, payments, history }: Pr
   const chain = options.includes(choice) ? choice : options[0];
   const amount = readAmount(text, token.decimals);
   const route = chain && routeFor(destination, chain);
+  const closed = route === "crosschain" && !isSwitchedOn(chain!);
 
   useEffect(() => {
     if (route !== "crosschain" || !chain || !amount) return setPrice({ state: "idle" });
@@ -70,11 +71,15 @@ export function Send({ account, chain: bnbChain, tokens, payments, history }: Pr
 
   const prepare = async (event: FormEvent) => {
     event.preventDefault();
-    if (!amount || step || !route || route === "crosschain") return;
+    if (!amount || step || !route || !chain || closed) return;
     setError("");
-    setStep("Getting the fee…");
+    setStep(route === "crosschain" ? "Getting a firm price…" : "Getting the fee…");
     try {
-      setReview(await prepareSend({ keyring: account.keyring, chain: bnbChain, payments, token, to, amount }));
+      setReview(
+        route === "crosschain"
+          ? await prepareAcross({ account, chain: bnbChain, payments, token, to, on: chain, amount })
+          : await prepareSend({ keyring: account.keyring, chain: bnbChain, payments, token, to, amount })
+      );
     } catch (problem) {
       setError(messageOf(problem));
     } finally {
@@ -84,19 +89,27 @@ export function Send({ account, chain: bnbChain, tokens, payments, history }: Pr
 
   const pay = async (prepared: Prepared) => {
     if (step) return;
+    const { across } = prepared;
+    if (across && Date.now() > across.payBefore) {
+      setReview(undefined);
+      return setError("That price is out of date. Review the payment again. No money moved.");
+    }
+    const recipient = across?.crossing.recipient ?? prepared.to;
+    const id = crypto.randomUUID();
     const allowLeaving = warnOnLeave();
     setError("");
     setStep("Sending it to AnomaPay…");
     try {
       const hash = await sendAndRecord({
         history,
+        id,
         keyring: account.keyring,
         chain: bnbChain,
         transaction: prepared.transaction,
-        entry: { kind: "send", amount: prepared.amount, symbol: prepared.token.symbol, to: prepared.to, spends: prepared.spends },
+        entry: { kind: "send", amount: prepared.amount, symbol: prepared.token.symbol, to: recipient, spends: prepared.spends, crossing: across?.crossing },
         onStatus: status => setStep(STATUS_TEXT[status]),
       });
-      setDone({ detail: `${showAmount(prepared.amount, prepared.token)} went to ${shorten(prepared.to)}.`, hash });
+      setDone({ detail: `${showAmount(prepared.amount, prepared.token)} went to ${shorten(recipient)}.`, hash, crossingId: across && id });
       setTo("");
       setText("");
     } catch (problem) {
@@ -109,6 +122,8 @@ export function Send({ account, chain: bnbChain, tokens, payments, history }: Pr
     }
   };
 
+  const crossing = done?.crossingId && entries.find(entry => entry.id === done.crossingId)?.crossing;
+  if (crossing) return <CrossingReceipt crossing={crossing} hash={done.hash} onDone={() => setDone(undefined)} />;
   if (done) return <Receipt title="Payment sent" {...done} onDone={() => setDone(undefined)} />;
 
   if (review)
@@ -118,15 +133,26 @@ export function Send({ account, chain: bnbChain, tokens, payments, history }: Pr
           <h2>Check this payment</h2>
           <dl>
             <dt>They get</dt>
-            <dd>{showAmount(review.amount, review.token)}</dd>
+            <dd>
+              {review.across
+                ? `About ${review.across.crossing.receives} ${review.across.crossing.symbol} on ${chainName(review.across.crossing.chain)}, and at least ${review.across.atLeast}`
+                : showAmount(review.amount, review.token)}
+            </dd>
+            {review.across && (
+              <>
+                <dt>You send</dt>
+                <dd>{showAmount(review.amount, review.token)}</dd>
+              </>
+            )}
             <dt>AnomaPay's fee</dt>
             <dd>{showAmount(review.fee, review.token)}</dd>
             <dt>You pay in total</dt>
             <dd>{showAmount(review.amount + review.fee, review.token)}</dd>
             <dt>To</dt>
-            <dd className="full-address">{review.to}</dd>
+            <dd className="full-address">{review.across?.crossing.recipient ?? review.to}</dd>
           </dl>
           <p>{route && EXPLAIN[route]} Payments can't be undone.</p>
+          {review.across && <p>If NEAR Intents can't deliver it, the money goes to a one-time refund address that only your account controls.</p>}
           <div className="choices">
             <button className="primary" disabled={!!step} onClick={() => void pay(review)}>
               Send now
@@ -137,7 +163,7 @@ export function Send({ account, chain: bnbChain, tokens, payments, history }: Pr
           </div>
           <p role="status">{step}</p>
         </div>
-        <Envelope to={review.to} amount={showAmount(review.amount, review.token)} via="BNB Chain" />
+        <Envelope to={review.across?.crossing.recipient ?? review.to} amount={showAmount(review.amount, review.token)} via={chainName(review.across?.crossing.chain ?? "bsc")} />
       </section>
     );
 
@@ -178,10 +204,10 @@ export function Send({ account, chain: bnbChain, tokens, payments, history }: Pr
             </select>
           </label>
         )}
-        <button className="primary" disabled={!amount || !route || route === "crosschain" || !!step}>
+        <button className="primary" disabled={!amount || !route || closed || !!step}>
           Review payment
         </button>
-        {route === "crosschain" && <p className="hint">Sending to other chains isn't switched on yet. You can check the price.</p>}
+        {closed && <p className="hint">Sending to {chainName(chain!)} isn't switched on yet. You can check the price.</p>}
         <p role="status">{step}</p>
         {error && <p className="error" role="alert">{error}</p>}
       </form>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Account } from "../lib/account";
 import { loadBnbChain, loadLedger, sumPayments, type ChainConfig, type Ledger } from "../lib/anoma";
-import { arriving, isOpen, openHistory, settle, spentBy, type Entry } from "../lib/history";
+import { arriving, isCrossing, isOpen, openHistory, settle, spentBy, type Entry } from "../lib/history";
 import { Deposit } from "./Deposit";
 import { messageOf, showAmount } from "./format";
 import { HistoryList } from "./HistoryList";
@@ -59,7 +59,7 @@ export function Wallet({ account, onSignOut }: { account: Account; onSignOut: ()
   const balances = sumPayments(payments, tokens);
   const onTheWay = data ? tokens.map(token => ({ token, amount: arriving(entries ?? [], token.symbol, data.ledger) })).filter(item => item.amount > 0n) : [];
 
-  const moving = onTheWay.length > 0 || !!entries?.some(isOpen);
+  const moving = onTheWay.length > 0 || !!entries?.some(entry => isOpen(entry) || isCrossing(entry));
   useEffect(() => {
     if (!moving) return;
     const timer = setTimeout(() => void refresh(), delay.current);
@@ -123,6 +123,7 @@ export function Wallet({ account, onSignOut }: { account: Account; onSignOut: ()
         <>
           <div hidden={tab !== "send"}>
             <Send
+              entries={entries ?? []}
               account={account}
               chain={data.chain}
               tokens={tokens}
@@ -136,7 +137,7 @@ export function Wallet({ account, onSignOut }: { account: Account; onSignOut: ()
         </>
       )}
       {tab === "receive" && <Receive address={account.payAddress} />}
-      {tab === "history" && <HistoryList entries={entries ?? []} tokens={tokens} />}
+      {tab === "history" && <HistoryList account={account} entries={entries ?? []} tokens={tokens} />}
     </main>
   );
 }

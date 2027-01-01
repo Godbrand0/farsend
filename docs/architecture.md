@@ -80,12 +80,18 @@ These are built and tested against stand-in servers, not yet with real money.
 
 The app never sends a payment again by itself. Trying again always needs a new review.
 
-## Sending to other chains (designed, not built)
+## Sending to other chains (built, switched off)
 
-1. Derive a fresh refund address from the account secret and a counter, so the recovery code can also recover refunds.
-2. Get a firm quote and a deposit address from NEAR Intents.
-3. Withdraw from AnomaPay to that deposit address.
-4. Follow the payment until it is delivered or refunded.
-5. If it's refunded, move the money from the refund address back into AnomaPay.
+This passes tests with stand-in services. It stays off until a real payment shows that NEAR Intents accepts money arriving from AnomaPay's contract.
 
-Each step is saved before the next begins, so a payment can continue after the page closes.
+1. Derive a refund address from the account secret and the ID of the largest private payment being spent. Each transfer gets its own address, and there is nothing extra to back up.
+2. Get a firm quote. The app refuses it if the recipient, refund address, token or amount differs from the request, if it needs a memo, or if less than 30 minutes remain.
+3. The user reviews what the recipient gets, including the minimum. The price expires after five minutes.
+4. Withdraw the exact amount from AnomaPay to the quote's deposit address.
+5. Follow the payment until NEAR Intents reports it as delivered, refunded or failed. This continues after the page is closed and reopened.
+
+**Refunds.** The money arrives at the refund address, which has no BNB for network fees. History shows that address and can reveal its key, so the user can import it into a wallet, add a little BNB and deposit again. The recovery code is enough to recreate the key, but the app doesn't yet search for refunds missing from this browser's history.
+
+## Security policy
+
+The production page includes a content security policy. It may only run its own code and contact AnomaPay's two servers and NEAR Intents.

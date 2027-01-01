@@ -1,12 +1,17 @@
 // Drives the real app in a separate browser window with a simulated passkey. Moves no money.
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
-import { createServer } from "vite";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { build, preview } from "vite";
 
 const executablePath = process.env.BROWSER_PATH ?? "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser";
 const shots = process.env.SHOTS;
-const server = await createServer({ server: { port: 5199, strictPort: true }, logLevel: "error" });
-await server.listen();
+// The production build, so its security policy is tested too.
+const outDir = await mkdtemp(join(tmpdir(), "farsend-"));
+await build({ build: { outDir }, logLevel: "error" });
+const server = await preview({ build: { outDir }, preview: { port: 5199, strictPort: true }, logLevel: "error" });
 const browser = await chromium.launch({ executablePath });
 try {
   const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
@@ -66,4 +71,5 @@ try {
 } finally {
   await browser.close();
   await server.close();
+  await rm(outDir, { recursive: true });
 }

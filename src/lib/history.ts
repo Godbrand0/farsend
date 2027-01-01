@@ -11,6 +11,7 @@ import {
 import { concatBytes, keccak256, stringToBytes, type Hex } from "viem";
 import { BACKEND, paymentId, type ChainConfig, type Ledger } from "./anoma";
 import { HttpError, requestJson } from "./http";
+import { checkCrossing, type Crossing } from "./near";
 import { PaymentError, submit, waitFor, type Status } from "./transaction";
 
 /** Money this transaction pays back to us: change, a deposit, or a payment to ourselves. */
@@ -32,14 +33,18 @@ export type Entry = {
   state: "sending" | "waiting" | "done" | "failed";
   requestId?: string;
   hash?: Hex;
+  /** Set when the money continues to another chain. `state` covers only the part inside AnomaPay. */
+  crossing?: Crossing;
 };
-export type NewEntry = Pick<Entry, "kind" | "amount" | "symbol" | "to" | "spends">;
+export type NewEntry = Pick<Entry, "kind" | "amount" | "symbol" | "to" | "spends" | "crossing">;
 
 const KEEP = 100;
 /** By now a payment AnomaPay received would have shown up, and a deposit signature has long expired. */
 const GIVE_UP_AFTER = 30 * 60_000;
 
 export const isOpen = (entry: Entry) => entry.state === "sending" || entry.state === "waiting";
+
+export const isCrossing = (entry: Entry) => entry.state === "done" && entry.crossing?.state === "moving";
 
 /** Money these payments use, which must not be offered again. */
 export const spentBy = (entries: Entry[]) => new Set(entries.flatMap(entry => (entry.state === "failed" ? [] : entry.spends)));
@@ -85,7 +90,7 @@ export function openHistory(keyring: UserKeyring, storage: Pick<Storage, "getIte
   const edit = (change: (entries: Entry[]) => Entry[]) =>
     navigator.locks.request(name, async () => {
       const entries = change(await list());
-      const open = entries.filter((entry, i) => i < KEEP || isOpen(entry));
+      const open = entries.filter((entry, i) => i < KEEP || isOpen(entry) || (entry.crossing && entry.crossing.state !== "delivered"));
       storage.setItem(name, await encryptJson(keyring.storageKey, open));
       listeners.forEach(tell => tell());
     });
@@ -96,7 +101,7 @@ export function openHistory(keyring: UserKeyring, storage: Pick<Storage, "getIte
     /** A finished payment stays finished, whichever check notices it first. */
     update: (id: string, patch: Partial<Entry>) =>
       edit(entries =>
-        entries.map(entry => (entry.id !== id ? entry : entry.state === "done" ? { ...entry, hash: entry.hash ?? patch.hash } : { ...entry, ...patch }))
+        entries.map(entry => (entry.id !== id ? entry : entry.state === "done" ? { ...entry, hash: entry.hash ?? patch.hash, crossing: patch.crossing ?? entry.crossing } : { ...entry, ...patch }))
       ),
     watch(tell: () => void) {
       const fromOtherTab = (event: StorageEvent) => event.key === name && tell();
@@ -117,10 +122,11 @@ export async function sendAndRecord(request: {
   chain: ChainConfig;
   transaction: Parameters;
   entry: NewEntry;
+  id?: string;
   onStatus?: (status: Status) => void;
 }): Promise<Hex | undefined> {
   const { history, keyring, chain, transaction, onStatus } = request;
-  const id = crypto.randomUUID();
+  const id = request.id ?? crypto.randomUUID();
   // Once it has been sent, a storage problem must not look like a payment problem.
   const note = (patch: Partial<Entry>) => history.update(id, patch).catch(() => {});
   try {
@@ -160,10 +166,11 @@ export async function settle(history: History, ledger: Ledger, now = Date.now())
     }
     return undefined;
   };
-  const unfinished = (await history.list()).filter(entry => entry.state !== "done");
+  const unfinished = (await history.list()).filter(entry => entry.state !== "done" || isCrossing(entry));
   await Promise.all(
     unfinished.map(async entry => {
-      const patch = await check(entry);
+      const crossing = isCrossing(entry) && (await checkCrossing(entry.crossing!, entry.hash));
+      const patch = crossing ? { crossing } : entry.state === "done" ? undefined : await check(entry);
       if (patch) await history.update(entry.id, patch);
     })
   );
